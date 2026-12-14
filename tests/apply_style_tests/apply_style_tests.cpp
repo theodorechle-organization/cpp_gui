@@ -67,11 +67,29 @@ namespace applyStyleTests {
         return result;
     }
 
+    test::Result testStyleNotAppliedByClassDirectParentOfElementName() {
+        gui::element::UiElement element = gui::element::UiElement("button");
+        gui::element::UiElement parentElement = gui::element::UiElement("element");
+        parentElement.addChild(&element);
+        test::Result result = testApplyingStyle(".a-class>button {text-color: #ff0000;}", &element, {"text-color"}, false);
+        parentElement.removeChildren();
+        return result;
+    }
+
     test::Result testStyleAppliedByClassAnyParentOfElementNameWithDirectMatchingParent() {
         gui::element::UiElement element = gui::element::UiElement("button");
         gui::element::UiElement parentElement = gui::element::UiElement("element", nullptr, {"a-class"});
         parentElement.addChild(&element);
         test::Result result = testApplyingStyle(".a-class button {text-color: #ff0000;}", &element, {"text-color"}, true);
+        parentElement.removeChildren();
+        return result;
+    }
+
+    test::Result testStyleNotAppliedByClassAnyParentOfElementNameWithDirectParent() {
+        gui::element::UiElement element = gui::element::UiElement("button");
+        gui::element::UiElement parentElement = gui::element::UiElement("element");
+        parentElement.addChild(&element);
+        test::Result result = testApplyingStyle(".a-class button {text-color: #ff0000;}", &element, {"text-color"}, false);
         parentElement.removeChildren();
         return result;
     }
@@ -88,24 +106,6 @@ namespace applyStyleTests {
         return result;
     }
 
-    test::Result testStyleNotAppliedByClassDirectParentOfElementName() {
-        gui::element::UiElement element = gui::element::UiElement("button");
-        gui::element::UiElement parentElement = gui::element::UiElement("element");
-        parentElement.addChild(&element);
-        test::Result result = testApplyingStyle(".a-class>button {text-color: #ff0000;}", &element, {"text-color"}, false);
-        parentElement.removeChildren();
-        return result;
-    }
-
-    test::Result testStyleNotAppliedByClassAnyParentOfElementNameWithDirectParent() {
-        gui::element::UiElement element = gui::element::UiElement("button");
-        gui::element::UiElement parentElement = gui::element::UiElement("element");
-        parentElement.addChild(&element);
-        test::Result result = testApplyingStyle(".a-class button {text-color: #ff0000;}", &element, {"text-color"}, false);
-        parentElement.removeChildren();
-        return result;
-    }
-
     test::Result testStyleNotAppliedByClassAnyParentOfElementNameWithIndirectParent() {
         gui::element::UiElement element = gui::element::UiElement("button");
         gui::element::UiElement parentElement = gui::element::UiElement("element");
@@ -115,6 +115,19 @@ namespace applyStyleTests {
         test::Result result = testApplyingStyle(".a-class button {text-color: #ff0000;}", &element, {"text-color"}, false);
         parentParentElement.removeChildren();
         parentElement.removeChildren();
+        return result;
+    }
+
+    test::Result testStyleAppliedByModifier() {
+        gui::element::UiElement element = gui::element::UiElement("button");
+        element.setModifierState("hover", true);
+        test::Result result = testApplyingStyle(":hover {text-color: #ff0000;}", &element, {"text-color"}, true);
+        return result;
+    }
+
+    test::Result testStyleNotAppliedByModifier() {
+        gui::element::UiElement element = gui::element::UiElement("button");
+        test::Result result = testApplyingStyle(":hover {text-color: #ff0000;}", &element, {"text-color"}, false);
         return result;
     }
 
@@ -162,15 +175,17 @@ namespace applyStyleTests {
         tests->addTest(testStyleAppliedByClass, "style applied by class");
         tests->addTest(testStyleAppliedByClassAndElementName, "style applied by class and element name");
         tests->addTest(testStyleAppliedByClassDirectParentOfElementName, "style applied by class direct parent of element name");
+        tests->addTest(testStyleNotAppliedByClassDirectParentOfElementName, "style not applied by class direct parent of element name");
         tests->addTest(testStyleAppliedByClassAnyParentOfElementNameWithDirectMatchingParent,
                        "style applied by class any parent of element name with direct matching parent");
-        tests->addTest(testStyleAppliedByClassAnyParentOfElementNameWithIndirectMatchingParent,
-                       "style applied by class any parent of element name with indirect matching parent");
-        tests->addTest(testStyleNotAppliedByClassDirectParentOfElementName, "style not applied by class direct parent of element name");
         tests->addTest(testStyleNotAppliedByClassAnyParentOfElementNameWithDirectParent,
                        "style not applied by class any parent of element name with direct parent");
+        tests->addTest(testStyleAppliedByClassAnyParentOfElementNameWithIndirectMatchingParent,
+                       "style applied by class any parent of element name with indirect matching parent");
         tests->addTest(testStyleNotAppliedByClassAnyParentOfElementNameWithIndirectParent,
                        "style not applied by class any parent of element name with indirect parent");
+        tests->addTest(testStyleAppliedByModifier, "style applied by modifier");
+        tests->addTest(testStyleNotAppliedByModifier, "style not applied by modifier");
 
         tests->beginTestBlock("wildcard");
         tests->addTest(testStyleAppliedByWildcard, "style applied by wildcard");
