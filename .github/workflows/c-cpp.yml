@@ -12,8 +12,7 @@ concurrency:
 
 env:
   LIBS_INSTALL_PATH: /tmp/libs
-  ORGANIZATION: theodorechle-organization
-  URL: https://github.com/$ORGANIZATION
+  URL: https://github.com/theodorechle-organization
 
 jobs:
   build-and-run-tests:
