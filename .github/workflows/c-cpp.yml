@@ -58,7 +58,6 @@ jobs:
       - name: Verify cache path in job
         run: |
           whoami
-          hostname
           printf 'RUNNER_TEMP=%s\nGITHUB_WORKSPACE=%s\n' "$RUNNER_TEMP" "$GITHUB_WORKSPACE"
           ls -ld /tmp /tmp/libs
           find /tmp/libs -maxdepth 1 -type f -print | head
