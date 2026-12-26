@@ -1,6 +1,7 @@
 ![build status](https://github.com/theodorechle/cpp_gui/actions/workflows/c-cpp.yml/badge.svg)
 
 # cpp_gui
+
 A cpp replacement and improvement of my ![python_gui](https://github.com/theodorechle/python_gui)
 
 This GUI is made on top of the ![SDL3 library](https://wiki.libsdl.org/SDL3/FrontPage)
@@ -20,6 +21,7 @@ To use this program, you need g++ and make.
 Note: For the demo, I'm using the SDL3 callbacks instead of a main function.
 
 To use the GUI, we first need to initialize SDL window and renderer and the SDL ttf:
+
 ```cpp
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     int windowLength = 500;
@@ -59,15 +61,19 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
 
     return SDL_APP_CONTINUE;
 ```
+
 This configuration part might be done by the GUI automatically in the future, but for now it's necessary.
 
 Now we need to create an element manager. It handles rendering of our elements and the dispatching of the events.
+
 ```cpp
     gui::element::manager::AbstractManager *manager = new gui::element::manager::UiManager(sdl_window, sdl_renderer);
 ```
+
 Note that `UiManager` is the default one, included by the library, but the code infrastructure is made to allow creating customs element managers, as long as they inherit from `gui::element::manager::AbstractManager`.
 
 After that, if we want to be able to apply some style on our elements, we need to instanciate a style manager, who handles it:
+
 ```cpp
     // an explanation of how to personalize the configuration is available in the README of the cpp_style library (https://github.com/theodorechle/cpp_style/blob/main/README.md)
     gui::elementStyle::manager::StyleManager *elementsStyleManager = new gui::elementStyle::manager::StyleManager(style::config::config());
@@ -82,6 +88,7 @@ For that we can create a custom class who contains all of this data and which we
 The one used for the demo is:
 
 .hpp
+
 ```cpp
 class AppState {
     gui::element::manager::AbstractManager *_manager = nullptr;
@@ -96,7 +103,9 @@ public:
     gui::elementStyle::manager::StyleManager *styleManager() const { return _styleManager; }
 };
 ```
+
 .cpp
+
 ```cpp
 AppState::AppState(gui::element::manager::AbstractManager *manager, gui::elementStyle::manager::StyleManager *styleManager,
                    TTF_TextEngine *textEngine)
@@ -110,14 +119,17 @@ AppState::~AppState() {
 ```
 
 The data is stored with:
+
 ```cpp
     *appstate = new AppState(manager, sdl_window, sdl_renderer, elementsStyleManager, textEngine);
 ```
 
 We can now create elements!
+
 ```cpp
     gui::element::UiElement *parentContainer = new gui::element::List(elementsStyleManager, {}, "red-container");
 ```
+
 We need to give it our style manager so it can style itself, which should not be the case in the future, since the ui manager should handle it for us.
 
 It also takes a list of classes (used for styling) and an identifier (also used for styling) as parameter.
@@ -125,25 +137,29 @@ You can also provide a textEngine, the same one we initialized before.
 
 All parameters are optional, but providing the style manager should always be given, as well as the text engine for elements who renders text (for instance, labels and inputs).
 
-Note that, as for the element manager, the UiElement and its inheritors are only the ones provided by the library, but custom ones can be created by inheriting ```gui::element::AbstractElement```.
+Note that, as for the element manager, the UiElement and its inheritors are only the ones provided by the library, but custom ones can be created by inheriting `gui::element::AbstractElement`.
 
 An element must be given to the element manager as the root node, like the html element for HTML:
+
 ```cpp
     manager->setSubRootElement(parentContainer);
 ```
+
 This allow the element manager to keep track of our elements and their updates, so it can render them and transmit the events it receives.
 
 Now, to create new elements, we simply need to add them as child of other elements, to create a tree structure.
+
 ```cpp
     parentContainer->addChild(new gui::element::Label("some text", elementsStyleManager,
                                                       {"red"}, "test-label", textEngine));
 ```
-Since `parentContainer` is known to the element manager, all of its children will also be known to it.
 
+Since `parentContainer` is known to the element manager, all of its children will also be known to it.
 
 After that we need to implements the other SDL callbacks.
 
 In order to have our GUI responding to the SDL events, and not be static, we need to transfer these events to it:
+
 ```cpp
 SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
     AppState *state = static_cast<AppState *>(appstate);
@@ -156,6 +172,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 }
 
 ```
+
 In this function and the next callbacks, we start by retrieving our AppState instance from the appstate parameter.
 
 In this one, we simply get SDL event and give it to the manager. Pretty straightforward.
@@ -166,6 +183,7 @@ That's all for this one.
 
 Now, the next is `SDL_AppIterate`. We use it to ask the element manager to render elements.
 It should only refresh updated elements.
+
 ```cpp
 SDL_AppResult SDL_AppIterate(void *appstate) {
     AppState *state = static_cast<AppState *>(appstate);
@@ -174,9 +192,11 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     return SDL_APP_CONTINUE;
 }
 ```
+
 Again, we don't do much, just asking the manager to render the elements.
 
 The last callback is called when exiting the app, so we can clean everything:
+
 ```cpp
 void SDL_AppQuit(void *appstate, SDL_AppResult result) {
     AppState *state = static_cast<AppState *>(appstate);
@@ -188,6 +208,7 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
 # Available elements
 
 For below elements, Color in style rules means either:
+
 - a rgb (255, 0, 0) or rgba tuple (255, 0, 0, 0)
 - a hexadecimal value:
   - 3-character format: #123 (rgb) (translated hunder the hoods to the 6 characters format #112233)
@@ -195,15 +216,18 @@ For below elements, Color in style rules means either:
   - 8-character format: #12345678 (rgba)
 
 Size means either:
+
 - a pixel size, e.g.: 10px
 - a percentage size, e.g.: 10% (/!\ They don't work for now, since a big part of the code was modified and is not anymore compatible)
 
 ## UiElement
+
 A basic element which can be rendered on a window with no special behavior.
 Think of it as an equivalent of an HTML div.
 All elements listed below inherits of it, including its style rules.
 
 Style rules:
+
 - overflow-x: hidden|scroll|auto
 - overflow-y: hidden|scroll|auto
 - scroll-bar-color: Color
@@ -237,16 +261,20 @@ Style rules:
 - background-color: Color
 
 ## Button
+
 Can run a function when clicked.
 Essentially a UiElement with an event handler on the click:
+
 ```cpp
 registerEventHandler(ui::event::GuiEventType::EVENT_MOUSE_BUTTON_DOWN, onClick);
 ```
 
 ## Label
+
 An element who displays text.
 
 Style rules:
+
 - font-size: integer
 - font-weight: normal|bold
 - font-name: string
@@ -259,18 +287,22 @@ Style rules:
 - text-color: Color
 
 ## Input
+
 A label where the text can be overriden by the user.
 
 Style rules: same as label
 
 ## Canvas
+
 An element on which you can draw shapes.
 
 For now it only supports drawing rects, but more are coming.
 
 ## List
+
 Displays its children element in a list, one after the other, vertically or horizontally, with optional gap between them.
 
 ## Container
+
 Displays its children one above the other.
 Might be removed to become the default behavior of an UiElement.

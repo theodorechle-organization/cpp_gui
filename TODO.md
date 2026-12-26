@@ -4,9 +4,8 @@
   - add handler for when given keys are pressed => useful for shift+tab for example
   Not urgent, since I've added pressedKeys set.
 - check if SDL3 supports multiple render depths (forward, backward, ...) without needing a redraw of the elements behind an other
-- allow re-computing the layout only of modified elements and their parents
 
-- Recompute on size changing (modifiers, ...)
+- Recompute on size changes (modifiers, ...)
 - add width and height auto (100% parent)
 - force style flag file reloading when receiving it twice
 
@@ -15,11 +14,8 @@
 - fix resize
 
 - update elements on events (hovered, clicked, ...) only if they do something (have a modifier, maybe other things)
-- don't re-render elements who don't change (only the ones who changes and their parents)
 
 - don't redraw parents if size don't change (draw directly, bypass parent)
-
-- Prevent having multiple times submodule cpp_tests -> dynamic library loading
 
 - Shift + scroll -> horizontal scroll
 
@@ -30,7 +26,6 @@
 
 - Add an ID (more a typedef which can be a single value or a struct, so it can maybe evolve later) to elements to allow interacting with them
 
-- rename children -> children
 - previous draw not cleared properly when resizing an element on which size is set with percentages
 
 - asynchronous:

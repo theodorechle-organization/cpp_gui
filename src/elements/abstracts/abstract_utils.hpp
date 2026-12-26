@@ -19,7 +19,7 @@ namespace gui::element {
             virtual Event *copy() const = 0;
         };
 
-        enum class ElementEvent { REMOVE_CHILDS, ADD_CHILD, CONTENT_CHANGED };
+        enum class ElementEvent { REMOVE_CHILDREN, ADD_CHILD, CONTENT_CHANGED };
     } // namespace event
 } // namespace gui::element
 #endif // ABSTRACT_UTILS_HPP

@@ -29,40 +29,35 @@ namespace gui::element::manager {
         registeredSdlEventHandlers.insert(
             {SDL_EVENT_MOUSE_WHEEL, [this](const SDL_Event *event) {
                  if (hoveredElement) {
-                     const ui::event::MouseWheelEvent guiEvent = ui::event::MouseWheelEvent{ui::event::GuiEventType::EVENT_SCROLL,
-                                                                                            event->wheel.mouse_x,
-                                                                                            event->wheel.mouse_y,
-                                                                                            event->button.button,
-                                                                                            static_cast<float>(event->wheel.integer_x),
-                                                                                            static_cast<float>(event->wheel.integer_y)};
-                     sendEventToElementAndAncestors(&guiEvent, hoveredElement->baseElement());
-                     scroll(guiEvent.scrollX, guiEvent.scrollY); // TODO: elements should be able to intercept the event (canvas for example)
+                     float scrollX = event->wheel.mouse_x;
+                     float scrollY = event->wheel.mouse_y;
+                     sendEventToUiRenderNodeElement(ui::event::MouseWheelEvent{ui::event::GuiEventType::EVENT_SCROLL, scrollX, scrollY,
+                                                                               event->button.button, static_cast<float>(event->wheel.integer_x),
+                                                                               static_cast<float>(event->wheel.integer_y)},
+                                                    hoveredElement);
+                     scroll(scrollX, scrollY); // TODO: elements should be able to intercept the event (canvas for example)
                  }
              }});
         registeredSdlEventHandlers.insert({SDL_EVENT_KEY_DOWN, [this](const SDL_Event *sdlEvent) {
-                                               this->pressedKeys.insert(sdlEvent->key.key);
-                                               const ui::event::KeyEvent event =
-                                                   ui::event::KeyEvent{ui::event::GuiEventType::EVENT_KEY_DOWN, sdlEvent->key.scancode,
-                                                                       sdlEvent->key.key, sdlEvent->key.mod};
-                                               this->sendEventToUiRenderNodeElement(&event, focusedElement);
+                                               this->sendEventToUiRenderNodeElement(ui::event::KeyEvent{ui::event::GuiEventType::EVENT_KEY_DOWN,
+                                                                                                        sdlEvent->key.scancode, sdlEvent->key.key,
+                                                                                                        sdlEvent->key.mod},
+                                                                                    focusedElement);
                                            }});
         registeredSdlEventHandlers.insert({SDL_EVENT_KEY_UP, [this](const SDL_Event *sdlEvent) {
-                                               this->pressedKeys.erase(sdlEvent->key.key);
                                                if (sdlEvent->key.key == SDLK_TAB) {
-                                                   if (this->pressedKeys.find(SDLK_LSHIFT) != this->pressedKeys.cend()
-                                                       || this->pressedKeys.find(SDLK_RSHIFT) != this->pressedKeys.cend())
-                                                       this->focusPreviousElement();
+                                                   if (sdlEvent->key.mod & SDL_KMOD_SHIFT) this->focusPreviousElement();
                                                    else this->focusNextElement();
                                                }
-                                               const ui::event::KeyEvent event =
-                                                   ui::event::KeyEvent{ui::event::GuiEventType::EVENT_KEY_UP, sdlEvent->key.scancode,
-                                                                       sdlEvent->key.key, sdlEvent->key.mod};
-                                               this->sendEventToUiRenderNodeElement(&event, focusedElement);
+                                               this->sendEventToUiRenderNodeElement(ui::event::KeyEvent{ui::event::GuiEventType::EVENT_KEY_UP,
+                                                                                                        sdlEvent->key.scancode, sdlEvent->key.key,
+                                                                                                        sdlEvent->key.mod},
+                                                                                    focusedElement);
                                            }});
         registeredSdlEventHandlers.insert({SDL_EVENT_TEXT_INPUT, [this](const SDL_Event *sdlEvent) {
-                                               const ui::event::TextInputEvent event =
-                                                   ui::event::TextInputEvent{ui::event::GuiEventType::EVENT_TEXT_INPUT, sdlEvent->text.text};
-                                               this->sendEventToUiRenderNodeElement(&event, focusedElement);
+                                               this->sendEventToUiRenderNodeElement(
+                                                   ui::event::TextInputEvent{ui::event::GuiEventType::EVENT_TEXT_INPUT, sdlEvent->text.text},
+                                                   focusedElement);
                                            }});
     }
 
@@ -184,6 +179,10 @@ namespace gui::element::manager {
         }
     }
 
+    void UiManager::sendEventToUiRenderNodeElement(const event::Event &event, ui::render::UiRenderNode *leafNode) {
+        sendEventToUiRenderNodeElement(&event, leafNode);
+    }
+
     void UiManager::processMouseEvent(const SDL_Event *sdlEvent) { // TODO: split into different functions for each mouse event
         if (elementsTree == nullptr || !windowFocused) return;
         float x, y;
@@ -266,12 +265,12 @@ namespace gui::element::manager {
     void UiManager::elementEvent(event::ElementEvent event, AbstractElement *caller) {
         AbstractManager::elementEvent(event, caller);
         switch (event) {
-        case event::ElementEvent::REMOVE_CHILDS: {
+        case event::ElementEvent::REMOVE_CHILDREN: {
             ui::render::UiRenderNode *node = renderNodeOf(caller);
             resetInvalidPointersOnNodesDeletion(node);
             if (node) {
                 delete node->child();
-                node->removeChildren(); // TODO: remove only concerned child
+                node->removeChildren();
             }
             needUpdate(elementsTree);
             break;
@@ -408,7 +407,6 @@ namespace gui::element::manager {
 #endif
             if (!parent || elementSize == ui::Size(nodeToRender->elementRect())) break;
 
-            std::cerr << "computing parent layout\n";
             nodeToRender = parent;
             parent = nodeToRender->parent();
         }
@@ -416,7 +414,6 @@ namespace gui::element::manager {
 
     void UiManager::createRenderedTexture(std::list<ui::render::UiRenderNode *> *nodesToRender, ui::render::UiRenderNode *firstCommonAncestor) {
         for (ui::render::UiRenderNode *nodeToRender : *nodesToRender) {
-            std::clog << "rendering node " << nodeToRender << "\n";
             nodeToRender->createTexture();
         }
 
@@ -489,15 +486,11 @@ namespace gui::element::manager {
                     break;
                 }
             }
-            std::cerr << "keep " << element << "? " << shouldKeep << "\n";
             if (shouldKeep) elementsToUpdate.insert(element);
         }
 
-        std::cerr << elementsToUpdate.size() << " elements to update\n";
-
         AbstractManager::update(&elementsToUpdate);
         std::list<ui::render::UiRenderNode *> *nodesToRender = updateModifiedElements(&elementsToUpdate);
-        std::cerr << nodesToRender->size() << " elements to render\n";
 
         // Sort so deepest element are rendered first, so other elements reuse the computed values
         nodesToRender->sort([](ui::render::UiRenderNode *first, ui::render::UiRenderNode *second) {
@@ -510,13 +503,20 @@ namespace gui::element::manager {
         std::cerr << "---------- COMPUTE LAYOUTS ----------\n";
 #endif
         ui::render::UiRenderNode *firstCommonAncestor = findCommonAncestor(nodesToRender);
-        std::cerr << "first common ancestor " << firstCommonAncestor << "; root? " << (firstCommonAncestor == rootRenderNode) << "\n";
 
         for (ui::render::UiRenderNode *nodeToRender : *nodesToRender) {
             nodeToRender->setDirty();
             computeElementLayout(nodeToRender, firstCommonAncestor);
         }
+
         firstCommonAncestor->setDirty();
+
+        ui::render::UiRenderNode *parentElement = firstCommonAncestor->parent();
+        while (parentElement) {
+            parentElement->setDirty();
+            parentElement = parentElement->parent();
+        }
+
         computeElementLayout(firstCommonAncestor, nullptr);
 
 #ifdef DEBUG

@@ -50,7 +50,7 @@ namespace gui::element {
 
     void AbstractElement::removeChildren() {
         commons::Node<AbstractElement>::removeChildren();
-        sendEventToManager(event::ElementEvent::REMOVE_CHILDS);
+        sendEventToManager(event::ElementEvent::REMOVE_CHILDREN);
     }
 
     void AbstractElement::manager(manager::AbstractManager *manager) {

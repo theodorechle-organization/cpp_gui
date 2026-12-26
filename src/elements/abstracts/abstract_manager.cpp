@@ -51,7 +51,7 @@ namespace gui::element::manager {
 
     void AbstractManager::elementEvent(event::ElementEvent event, AbstractElement *caller) {
         switch (event) {
-        case event::ElementEvent::REMOVE_CHILDS:
+        case event::ElementEvent::REMOVE_CHILDREN:
         case event::ElementEvent::ADD_CHILD:
         case event::ElementEvent::CONTENT_CHANGED:
             needUpdate(caller);
