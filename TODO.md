@@ -3,7 +3,6 @@
   - add handler for when given key is pressed => replace tab current check with that
   - add handler for when given keys are pressed => useful for shift+tab for example
   Not urgent, since I've added pressedKeys set.
-- check if SDL3 supports multiple render depths (forward, backward, ...) without needing a redraw of the elements behind an other
 
 - Recompute on size changes (modifiers, ...)
 - add width and height auto (100% parent)
