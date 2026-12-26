@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  LIBS_INSTALL_PATH: /tmp/libs
+  LIBS_INSTALL_PATH: ${{ github.workspace }}/tmp/libs
   URL: https://github.com/theodorechle-organization
 
 jobs:
@@ -23,7 +23,7 @@ jobs:
         id: cache-custom-libs
         uses: actions/cache@v5
         with:
-          path: $LIBS_INSTALL_PATH
+          path: ${{ env.LIBS_INSTALL_PATH }}
           key: ${{ runner.os }}-cache-custom-libs
 
       - if: ${{ steps.cache-custom-libs.outputs.cache-hit != 'true' }}
@@ -41,9 +41,16 @@ jobs:
           make install INSTALL_PATH=$LIBS_INSTALL_PATH
           cd ..
 
-      - name: Verify cache path in job
-        run: |
-          whoami
-          printf 'RUNNER_TEMP=%s\nGITHUB_WORKSPACE=%s\n' "$RUNNER_TEMP" "$GITHUB_WORKSPACE"
-          ls -ld /tmp /tmp/libs
-          find /tmp/libs -maxdepth 1 -type f -print | head
+      - name: Checkout repository and submodules
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Compile main program
+        run: make -j $(nproc) SHARED_LIBS_BASE_PATH=$LIBS_INSTALL_PATH
+
+      - name: Compile tests
+        run: make -j $(nproc) tests SHARED_LIBS_BASE_PATH=$LIBS_INSTALL_PATH
+
+      - name: Execute tests
+        run: bin/tests
