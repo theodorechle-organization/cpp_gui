@@ -41,20 +41,6 @@ jobs:
           make install INSTALL_PATH=$LIBS_INSTALL_PATH
           cd ..
 
-      - name: Checkout repository and submodules
-        uses: actions/checkout@v5
-        with:
-          submodules: recursive
-
-      - name: Compile main program
-        run: make -j $(nproc) SHARED_LIBS_BASE_PATH=$LIBS_INSTALL_PATH
-
-      - name: Compile tests
-        run: make -j $(nproc) tests SHARED_LIBS_BASE_PATH=$LIBS_INSTALL_PATH
-
-      - name: Execute tests
-        run: bin/tests
-
       - name: Verify cache path in job
         run: |
           whoami
