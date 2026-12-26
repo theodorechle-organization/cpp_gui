@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  LIBS_INSTALL_PATH: ${{ github.workspace }}/tmp/libs
+  LIBS_INSTALL_PATH: /tmp/libs
   URL: https://github.com/theodorechle-organization
 
 jobs:
